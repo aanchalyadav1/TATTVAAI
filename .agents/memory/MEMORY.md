@@ -1,0 +1,1 @@
+- [Ollama import pattern](ollama-import.md) — named export only: `import { Ollama } from "ollama"`, NOT default import

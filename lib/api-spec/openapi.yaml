@@ -1,22 +1,22 @@
 openapi: 3.1.0
 info:
-  # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: Tattva AI - Multi-agent research assistant API
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: research
+    description: Research session management
 paths:
   /healthz:
     get:
       operationId: healthCheck
       tags: [health]
       summary: Health check
-      description: Returns server health status
       responses:
         "200":
           description: Healthy
@@ -24,13 +24,472 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+
+  /research/sessions:
+    get:
+      operationId: listSessions
+      tags: [research]
+      summary: List all research sessions
+      responses:
+        "200":
+          description: List of sessions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Session"
+    post:
+      operationId: createSession
+      tags: [research]
+      summary: Create a new research session
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/SessionInput"
+      responses:
+        "201":
+          description: Session created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /research/sessions/{id}:
+    get:
+      operationId: getSession
+      tags: [research]
+      summary: Get session details
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Session details
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+        "404":
+          description: Not found
+    delete:
+      operationId: deleteSession
+      tags: [research]
+      summary: Delete a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "204":
+          description: Deleted
+
+  /research/sessions/{id}/agents:
+    get:
+      operationId: getAgentStatuses
+      tags: [research]
+      summary: Get agent statuses for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Agent statuses
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/AgentStatus"
+        "404":
+          description: Not found
+
+  /research/sessions/{id}/results:
+    get:
+      operationId: getResults
+      tags: [research]
+      summary: Get full results for a completed session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Research results
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchResult"
+        "404":
+          description: Not found
+
+  /research/sessions/{id}/citations:
+    get:
+      operationId: getCitations
+      tags: [research]
+      summary: Get citations for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Citations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Citation"
+
+  /research/sessions/{id}/mindmap:
+    get:
+      operationId: getMindmap
+      tags: [research]
+      summary: Get mindmap for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Mindmap data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MindmapData"
+
+  /research/sessions/{id}/report:
+    get:
+      operationId: getReport
+      tags: [research]
+      summary: Get research report for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Report data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReportData"
+
+  /research/sessions/{id}/presentation:
+    get:
+      operationId: getPresentation
+      tags: [research]
+      summary: Get presentation for a session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Presentation data
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PresentationData"
+
+  /research/sessions/{id}/export:
+    post:
+      operationId: exportSession
+      tags: [research]
+      summary: Export session results in a given format
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/ExportInput"
+      responses:
+        "200":
+          description: Export result
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ExportResult"
+
+  /research/sessions/{id}/cancel:
+    post:
+      operationId: cancelSession
+      tags: [research]
+      summary: Cancel an in-progress session
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: string
+      responses:
+        "200":
+          description: Cancelled session
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Session"
+
+  /research/stats:
+    get:
+      operationId: getStats
+      tags: [research]
+      summary: Get research usage stats
+      responses:
+        "200":
+          description: Stats
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ResearchStats"
+
 components:
   schemas:
     HealthStatus:
       type: object
+      required: [status]
       properties:
         status:
           type: string
-      required:
-        - status
 
+    SessionInput:
+      type: object
+      required: [query]
+      properties:
+        query:
+          type: string
+          minLength: 3
+
+    Session:
+      type: object
+      required: [id, query, status, createdAt]
+      properties:
+        id:
+          type: string
+        query:
+          type: string
+        status:
+          type: string
+          enum: [pending, running, completed, failed, cancelled]
+        overallProgress:
+          type: ["integer", "null"]
+        createdAt:
+          type: string
+        updatedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+
+    AgentStatus:
+      type: object
+      required: [agentId, name, status]
+      properties:
+        agentId:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+          enum: [idle, running, completed, failed, skipped]
+        progress:
+          type: ["integer", "null"]
+        startedAt:
+          type: ["string", "null"]
+        completedAt:
+          type: ["string", "null"]
+        errorMessage:
+          type: ["string", "null"]
+        output:
+          type: ["string", "null"]
+
+    Citation:
+      type: object
+      required: [id, title, url]
+      properties:
+        id:
+          type: string
+        title:
+          type: string
+        url:
+          type: string
+        authors:
+          type: ["string", "null"]
+        publishedDate:
+          type: ["string", "null"]
+        snippet:
+          type: ["string", "null"]
+        sourceType:
+          type: ["string", "null"]
+
+    MindmapNode:
+      type: object
+      required: [id, label]
+      properties:
+        id:
+          type: string
+        label:
+          type: string
+        description:
+          type: ["string", "null"]
+        children:
+          type: array
+          items:
+            $ref: "#/components/schemas/MindmapNode"
+
+    MindmapData:
+      type: object
+      required: [root]
+      properties:
+        root:
+          $ref: "#/components/schemas/MindmapNode"
+
+    SlideContent:
+      type: object
+      required: [slideNumber, title, content]
+      properties:
+        slideNumber:
+          type: integer
+        title:
+          type: string
+        content:
+          type: string
+        speakerNotes:
+          type: ["string", "null"]
+        bulletPoints:
+          type: array
+          items:
+            type: string
+
+    PresentationData:
+      type: object
+      required: [title, slides]
+      properties:
+        title:
+          type: string
+        subtitle:
+          type: ["string", "null"]
+        slides:
+          type: array
+          items:
+            $ref: "#/components/schemas/SlideContent"
+
+    ReportSection:
+      type: object
+      required: [heading, content]
+      properties:
+        heading:
+          type: string
+        content:
+          type: string
+
+    ReportData:
+      type: object
+      required: [title, sections]
+      properties:
+        title:
+          type: string
+        abstract:
+          type: ["string", "null"]
+        sections:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReportSection"
+        conclusion:
+          type: ["string", "null"]
+        generatedAt:
+          type: ["string", "null"]
+
+    SummaryData:
+      type: object
+      required: [executiveSummary, keyInsights]
+      properties:
+        executiveSummary:
+          type: string
+        keyInsights:
+          type: array
+          items:
+            type: string
+
+    ResearchResult:
+      type: object
+      required: [sessionId, summary]
+      properties:
+        sessionId:
+          type: string
+        summary:
+          $ref: "#/components/schemas/SummaryData"
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/Citation"
+        mindmap:
+          $ref: "#/components/schemas/MindmapData"
+        report:
+          $ref: "#/components/schemas/ReportData"
+        presentation:
+          $ref: "#/components/schemas/PresentationData"
+
+    ExportInput:
+      type: object
+      required: [format]
+      properties:
+        format:
+          type: string
+          enum: [pdf, pptx, docx, json]
+
+    ExportResult:
+      type: object
+      required: [format, downloadUrl]
+      properties:
+        format:
+          type: string
+        downloadUrl:
+          type: string
+        filename:
+          type: string
+        generatedAt:
+          type: string
+
+    ResearchStats:
+      type: object
+      required: [totalSessions, completedSessions, failedSessions, averageCompletionTimeMs]
+      properties:
+        totalSessions:
+          type: integer
+        completedSessions:
+          type: integer
+        failedSessions:
+          type: integer
+        runningSession:
+          type: ["integer", "null"]
+        averageCompletionTimeMs:
+          type: ["integer", "null"]
