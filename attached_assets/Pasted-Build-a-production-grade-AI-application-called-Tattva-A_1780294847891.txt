@@ -1,0 +1,108 @@
+Build a production-grade AI application called "Tattva AI".
+
+Tagline:
+"Discover the Essence of Knowledge"
+
+Overview:
+Tattva AI is a multi-agent research assistant that converts a user query into comprehensive research outputs including reports, presentations, citations, summaries and mind maps.
+
+Frontend:
+- React
+- TypeScript
+- Tailwind CSS
+- Framer Motion
+- Responsive design
+- Modern glassmorphism UI
+- Dark/Light mode
+- Download center
+
+Backend:
+- FastAPI
+- Modular architecture
+- REST APIs
+
+AI Architecture:
+Implement a multi-agent workflow.
+
+Agents:
+
+1. Research Agent
+   - Search web sources
+   - Gather information
+   - Extract key findings
+
+2. Fact Checker Agent
+   - Verify research results
+   - Detect inconsistencies
+
+3. Citation Agent
+   - Generate references
+   - Maintain source tracking
+
+4. Summarizer Agent
+   - Create executive summaries
+   - Generate key insights
+
+5. Presentation Agent
+   - Create slide structure
+   - Generate presentation content
+
+6. Mindmap Agent
+   - Generate hierarchical topic maps
+   - Export mindmap data
+
+7. Report Agent
+   - Generate professional report content
+   - Create PDF-ready structure
+
+Orchestrator:
+- Manage agent workflow
+- Track task status
+- Aggregate outputs
+
+Database:
+- ChromaDB vector database
+- Store embeddings
+- Semantic search support
+
+Features:
+- Query input box
+- Agent activity dashboard
+- Real-time progress tracking
+- Research workspace
+- Citation viewer
+- Mindmap viewer
+- Report preview
+- Presentation preview
+- Download buttons
+
+Export Formats:
+- PDF
+- PPTX
+- DOCX
+- JSON
+
+UI Pages:
+1. Landing Page
+2. Research Workspace
+3. Agent Monitoring Dashboard
+4. Results Page
+5. Export Center
+
+Design:
+- Premium SaaS style
+- Smooth animations
+- Professional typography
+- Minimalistic layout
+- Modern AI product aesthetics
+
+Code Requirements:
+- Production-ready structure
+- Reusable components
+- Clean folder organization
+- Environment variable support
+- Error handling
+- Loading states
+- Documentation
+
+Generate complete source code.
