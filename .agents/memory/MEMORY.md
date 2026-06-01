@@ -1,1 +1,2 @@
 - [Ollama import pattern](ollama-import.md) — named export only: `import { Ollama } from "ollama"`, NOT default import
+- [Gemini grounding pattern](gemini-grounding.md) — how to use Google Search grounding in @google/genai and extract real URLs
