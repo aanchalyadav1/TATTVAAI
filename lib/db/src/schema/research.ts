@@ -5,6 +5,7 @@ export const researchSessionsTable = pgTable("research_sessions", {
   query: text("query").notNull(),
   status: text("status").notNull().default("pending"),
   overallProgress: integer("overall_progress"),
+  resumeCount: integer("resume_count").notNull().default(0),
   createdAt: timestamp("created_at").notNull().defaultNow(),
   updatedAt: timestamp("updated_at"),
   completedAt: timestamp("completed_at"),

@@ -1022,6 +1022,76 @@ export const useCancelSession = <TError = ErrorType<unknown>,
       return useMutation(getCancelSessionMutationOptions(options));
     }
 
+export const getResumeSessionUrl = (id: string,) => {
+
+
+
+
+  return `/api/research/sessions/${id}/resume`
+}
+
+/**
+ * @summary Resume a failed session from the last successful agent
+ */
+export const resumeSession = async (id: string, options?: RequestInit): Promise<Session> => {
+
+  return customFetch<Session>(getResumeSessionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getResumeSessionMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof resumeSession>>, TError,{id: string}, TContext> => {
+
+const mutationKey = ['resumeSession'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resumeSession>>, {id: string}> = (props) => {
+          const {id} = props ?? {};
+
+          return  resumeSession(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResumeSessionMutationResult = NonNullable<Awaited<ReturnType<typeof resumeSession>>>
+
+    export type ResumeSessionMutationError = ErrorType<void>
+
+    /**
+ * @summary Resume a failed session from the last successful agent
+ */
+export const useResumeSession = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeSession>>, TError,{id: string}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof resumeSession>>,
+        TError,
+        {id: string},
+        TContext
+      > => {
+      return useMutation(getResumeSessionMutationOptions(options));
+    }
+
 export const getGetStatsUrl = () => {
 
 

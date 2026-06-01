@@ -20,7 +20,13 @@ function isRetryable(err: unknown): boolean {
   return msg.includes("503") || msg.includes("UNAVAILABLE") || msg.includes("429") || msg.includes("overloaded");
 }
 
-async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
+export type RetryCallback = (attempt: number, maxRetries: number, error: string) => void;
+
+async function withRetry<T>(
+  fn: () => Promise<T>,
+  label: string,
+  onRetry?: RetryCallback
+): Promise<T> {
   let lastErr: unknown;
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
@@ -29,14 +35,20 @@ async function withRetry<T>(fn: () => Promise<T>, label: string): Promise<T> {
       lastErr = err;
       if (!isRetryable(err) || attempt === MAX_RETRIES) throw err;
       const delay = BASE_DELAY_MS * Math.pow(2, attempt);
-      logger.warn({ label, attempt, delay, err: String(err) }, "Gemini transient error — retrying");
+      const errMsg = err instanceof Error ? err.message : String(err);
+      logger.warn({ label, attempt: attempt + 1, delay, err: errMsg }, "Gemini transient error — retrying");
+      onRetry?.(attempt + 1, MAX_RETRIES, errMsg);
       await new Promise((r) => setTimeout(r, delay));
     }
   }
   throw lastErr;
 }
 
-export async function generate(prompt: string, systemPrompt?: string): Promise<string> {
+export async function generate(
+  prompt: string,
+  systemPrompt?: string,
+  onRetry?: RetryCallback
+): Promise<string> {
   const ai = getClient();
   logger.info({ model: MODEL, promptLength: prompt.length }, "Calling Gemini");
 
@@ -51,7 +63,8 @@ export async function generate(prompt: string, systemPrompt?: string): Promise<s
         contents,
         config: { thinkingConfig: { thinkingBudget: 0 } },
       }),
-    "generate"
+    "generate",
+    onRetry
   );
 
   return response.text ?? "";
@@ -68,7 +81,10 @@ export interface ResearchResult {
   sources: WebSource[];
 }
 
-export async function researchWithGrounding(query: string): Promise<ResearchResult> {
+export async function researchWithGrounding(
+  query: string,
+  onRetry?: RetryCallback
+): Promise<ResearchResult> {
   const ai = getClient();
   logger.info({ model: MODEL, query }, "Calling Gemini with Google Search grounding");
 
@@ -93,7 +109,8 @@ Be thorough, factual, and detailed. Write at least 600 words. Cite facts from re
           thinkingConfig: { thinkingBudget: 0 },
         },
       }),
-    "researchWithGrounding"
+    "researchWithGrounding",
+    onRetry
   );
 
   const text = response.text ?? "";
@@ -114,15 +131,9 @@ Be thorough, factual, and detailed. Write at least 600 words. Cite facts from re
       const uri = chunk.web?.uri ?? "";
       if (!uri || seen.has(uri)) continue;
       seen.add(uri);
-
       const support = supports?.find((s) => s.groundingChunkIndices?.includes(i));
       const snippet = support?.segment?.text ?? "";
-
-      sources.push({
-        title: chunk.web?.title ?? uri,
-        url: uri,
-        snippet: snippet.slice(0, 300),
-      });
+      sources.push({ title: chunk.web?.title ?? uri, url: uri, snippet: snippet.slice(0, 300) });
     }
   }
 

@@ -27,7 +27,8 @@ export const ListSessionsResponseItem = zod.object({
   "createdAt": zod.string(),
   "updatedAt": zod.string().nullish(),
   "completedAt": zod.string().nullish(),
-  "errorMessage": zod.string().nullish()
+  "errorMessage": zod.string().nullish(),
+  "resumeCount": zod.number().optional()
 })
 export const ListSessionsResponse = zod.array(ListSessionsResponseItem)
 
@@ -59,7 +60,8 @@ export const GetSessionResponse = zod.object({
   "createdAt": zod.string(),
   "updatedAt": zod.string().nullish(),
   "completedAt": zod.string().nullish(),
-  "errorMessage": zod.string().nullish()
+  "errorMessage": zod.string().nullish(),
+  "resumeCount": zod.number().optional()
 })
 
 
@@ -254,7 +256,28 @@ export const CancelSessionResponse = zod.object({
   "createdAt": zod.string(),
   "updatedAt": zod.string().nullish(),
   "completedAt": zod.string().nullish(),
-  "errorMessage": zod.string().nullish()
+  "errorMessage": zod.string().nullish(),
+  "resumeCount": zod.number().optional()
+})
+
+
+/**
+ * @summary Resume a failed session from the last successful agent
+ */
+export const ResumeSessionParams = zod.object({
+  "id": zod.coerce.string()
+})
+
+export const ResumeSessionResponse = zod.object({
+  "id": zod.string(),
+  "query": zod.string(),
+  "status": zod.enum(['pending', 'running', 'completed', 'failed', 'cancelled']),
+  "overallProgress": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string().nullish(),
+  "completedAt": zod.string().nullish(),
+  "errorMessage": zod.string().nullish(),
+  "resumeCount": zod.number().optional()
 })
 
 

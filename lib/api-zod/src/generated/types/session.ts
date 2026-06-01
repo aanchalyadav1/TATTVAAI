@@ -20,4 +20,5 @@ export interface Session {
   completedAt?: string | null;
   /** @nullable */
   errorMessage?: string | null;
+  resumeCount?: number;
 }

@@ -19,8 +19,9 @@ import {
   ExportSessionParams,
   ExportSessionBody,
   CancelSessionParams,
+  ResumeSessionParams,
 } from "@workspace/api-zod";
-import { runOrchestrator, registerEmitter } from "../lib/orchestrator";
+import { runOrchestrator, resumeOrchestrator, registerEmitter } from "../lib/orchestrator";
 
 const router: IRouter = Router();
 
@@ -267,6 +268,42 @@ router.post("/research/sessions/:id/cancel", async (req, res): Promise<void> => 
   res.json(formatSession(session));
 });
 
+// Resume failed session from last successful agent
+router.post("/research/sessions/:id/resume", async (req, res): Promise<void> => {
+  const params = ResumeSessionParams.safeParse(req.params);
+  if (!params.success) {
+    res.status(400).json({ error: params.error.message });
+    return;
+  }
+  const [session] = await db
+    .select()
+    .from(researchSessionsTable)
+    .where(eq(researchSessionsTable.id, params.data.id));
+
+  if (!session) {
+    res.status(404).json({ error: "Session not found" });
+    return;
+  }
+  if (session.status !== "failed") {
+    res.status(400).json({ error: `Session is not in a failed state (current: ${session.status})` });
+    return;
+  }
+
+  // Return immediately, resume runs in background
+  const updated = await db
+    .update(researchSessionsTable)
+    .set({ status: "running", updatedAt: new Date() })
+    .where(eq(researchSessionsTable.id, params.data.id))
+    .returning();
+
+  res.json(formatSession(updated[0]));
+
+  // Fire-and-forget
+  resumeOrchestrator(params.data.id).catch((err) => {
+    req.log.error({ err, sessionId: params.data.id }, "Resume orchestrator failed");
+  });
+});
+
 // SSE stream endpoint
 router.get("/research/sessions/:id/stream", async (req, res): Promise<void> => {
   const id = Array.isArray(req.params.id) ? req.params.id[0] : req.params.id;
@@ -369,6 +406,7 @@ function formatSession(s: typeof researchSessionsTable.$inferSelect) {
     query: s.query,
     status: s.status,
     overallProgress: s.overallProgress,
+    resumeCount: s.resumeCount ?? 0,
     createdAt: s.createdAt.toISOString(),
     updatedAt: s.updatedAt?.toISOString() ?? null,
     completedAt: s.completedAt?.toISOString() ?? null,

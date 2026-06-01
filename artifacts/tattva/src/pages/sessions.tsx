@@ -1,18 +1,19 @@
-import { useListSessions, useDeleteSession } from "@workspace/api-client-react";
+import { useListSessions, useDeleteSession, useResumeSession, getListSessionsQueryKey } from "@workspace/api-client-react";
 import { Layout } from "@/components/layout";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { format } from "date-fns";
-import { Trash2, ArrowRight, Activity, CheckCircle2, XCircle, Clock } from "lucide-react";
+import { Trash2, ArrowRight, Activity, CheckCircle2, XCircle, Clock, RefreshCw, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { SessionStatus } from "@workspace/api-client-react/src/generated/api.schemas";
 import { useQueryClient } from "@tanstack/react-query";
-import { getListSessionsQueryKey } from "@workspace/api-client-react";
 
 export default function SessionsPage() {
   const { data: sessions, isLoading } = useListSessions();
   const deleteSession = useDeleteSession();
+  const resumeSession = useResumeSession();
   const queryClient = useQueryClient();
+  const [, setLocation] = useLocation();
 
   const handleDelete = (id: string, e: React.MouseEvent) => {
     e.preventDefault();
@@ -23,11 +24,20 @@ export default function SessionsPage() {
     });
   };
 
+  const handleResume = (id: string, e: React.MouseEvent) => {
+    e.preventDefault();
+    resumeSession.mutate({ id }, {
+      onSuccess: () => {
+        setLocation(`/workspace?session=${id}`);
+      }
+    });
+  };
+
   const getStatusIcon = (status: SessionStatus) => {
     switch(status) {
       case "completed": return <CheckCircle2 className="w-4 h-4 text-emerald-500" />;
       case "running": return <Activity className="w-4 h-4 text-primary animate-pulse" />;
-      case "failed": return <XCircle className="w-4 h-4 text-destructive" />;
+      case "failed": return <XCircle className="w-4 h-4 text-red-400" />;
       default: return <Clock className="w-4 h-4 text-muted-foreground" />;
     }
   };
@@ -53,40 +63,83 @@ export default function SessionsPage() {
           </div>
         ) : (
           <div className="grid gap-4">
-            {sessions.map(session => (
-              <Link key={session.id} href={session.status === "completed" ? `/results/${session.id}` : `/workspace?session=${session.id}`}>
-                <Card className="group relative bg-card/40 hover:bg-card/60 border-white/5 hover:border-primary/30 transition-all cursor-pointer overflow-hidden p-6 flex items-center justify-between">
-                  <div className="flex flex-col space-y-2 max-w-[70%]">
-                    <div className="flex items-center gap-3">
-                      <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-white/5 border border-white/10 text-xs font-mono uppercase">
-                        {getStatusIcon(session.status)}
-                        {session.status}
-                      </span>
-                      <span className="text-sm text-muted-foreground">
-                        {format(new Date(session.createdAt), "MMM d, yyyy • HH:mm")}
-                      </span>
-                    </div>
-                    <h3 className="text-lg font-medium leading-tight line-clamp-1 group-hover:text-primary transition-colors">
-                      {session.query}
-                    </h3>
-                  </div>
+            {sessions.map(session => {
+              const isFailed = session.status === "failed";
+              const href = session.status === "completed"
+                ? `/results/${session.id}`
+                : `/workspace?session=${session.id}`;
 
-                  <div className="flex items-center gap-4">
-                    <Button 
-                      variant="ghost" 
-                      size="icon" 
-                      className="opacity-0 group-hover:opacity-100 hover:bg-destructive/20 hover:text-destructive transition-all"
-                      onClick={(e) => handleDelete(session.id, e)}
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary group-hover:text-primary-foreground transition-all">
-                      <ArrowRight className="w-5 h-5" />
+              return (
+                <Link key={session.id} href={href}>
+                  <Card className={`group relative bg-card/40 hover:bg-card/60 border-white/5 hover:border-primary/30 transition-all cursor-pointer overflow-hidden p-6 flex items-center justify-between ${
+                    isFailed ? "border-red-500/20 hover:border-red-500/30" : ""
+                  }`}>
+                    <div className="flex flex-col space-y-2 max-w-[65%]">
+                      <div className="flex items-center gap-3 flex-wrap">
+                        <span className={`flex items-center gap-1.5 px-2.5 py-1 rounded-md border text-xs font-mono uppercase ${
+                          isFailed
+                            ? "bg-red-500/10 border-red-500/20 text-red-400"
+                            : "bg-white/5 border-white/10"
+                        }`}>
+                          {getStatusIcon(session.status)}
+                          {session.status}
+                        </span>
+                        <span className="text-sm text-muted-foreground">
+                          {format(new Date(session.createdAt), "MMM d, yyyy • HH:mm")}
+                        </span>
+                        {session.resumeCount != null && session.resumeCount > 0 && (
+                          <span className="text-xs text-muted-foreground/60 px-2 py-0.5 rounded-md bg-white/5 border border-white/5">
+                            Resumed {session.resumeCount}×
+                          </span>
+                        )}
+                      </div>
+                      <h3 className="text-lg font-medium leading-tight line-clamp-1 group-hover:text-primary transition-colors">
+                        {session.query}
+                      </h3>
+                      {isFailed && session.errorMessage && (
+                        <p className="text-xs text-red-400/60 line-clamp-1">{session.errorMessage}</p>
+                      )}
                     </div>
-                  </div>
-                </Card>
-              </Link>
-            ))}
+
+                    <div className="flex items-center gap-3">
+                      {isFailed && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          className="border-red-500/30 text-red-400 hover:bg-red-500/10 hover:text-red-300 opacity-0 group-hover:opacity-100 transition-all"
+                          onClick={(e) => handleResume(session.id, e)}
+                          disabled={resumeSession.isPending}
+                        >
+                          {resumeSession.isPending ? (
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                          ) : (
+                            <>
+                              <RefreshCw className="w-4 h-4 mr-1.5" />
+                              Resume
+                            </>
+                          )}
+                        </Button>
+                      )}
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="opacity-0 group-hover:opacity-100 hover:bg-destructive/20 hover:text-destructive transition-all"
+                        onClick={(e) => handleDelete(session.id, e)}
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                      <div className={`w-10 h-10 rounded-full flex items-center justify-center group-hover:scale-110 transition-all ${
+                        isFailed
+                          ? "bg-red-500/10 text-red-400 group-hover:bg-red-500 group-hover:text-white"
+                          : "bg-primary/10 text-primary group-hover:bg-primary group-hover:text-primary-foreground"
+                      }`}>
+                        {isFailed ? <RefreshCw className="w-5 h-5" /> : <ArrowRight className="w-5 h-5" />}
+                      </div>
+                    </div>
+                  </Card>
+                </Link>
+              );
+            })}
           </div>
         )}
       </div>
