@@ -11,28 +11,31 @@ import { Layout } from "@/components/layout";
 export default function LandingPage() {
   const [, setLocation] = useLocation();
   const [query, setQuery] = useState("");
-  
+
   const { data: stats } = useGetStats();
   const createSession = useCreateSession();
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     if (!query.trim()) return;
-    
+
     createSession.mutate(
       { data: { query } },
       {
         onSuccess: (session) => {
           setLocation(`/workspace?session=${session.id}`);
-        }
+        },
       }
     );
   };
 
   return (
     <Layout>
+      {/* Gradient background — light only */}
+      <div className="pointer-events-none fixed inset-0 -z-10 dark:hidden bg-gradient-to-br from-violet-50 via-white to-purple-50" />
+
       <div className="flex-1 flex flex-col items-center justify-center p-6 mt-16 max-w-5xl mx-auto w-full">
-        <motion.div 
+        <motion.div
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           className="text-center space-y-6 w-full"
@@ -41,18 +44,40 @@ export default function LandingPage() {
             <Activity className="w-4 h-4" />
             <span>Tattva Research Intelligence</span>
           </div>
-          
-          <h1 className="text-5xl md:text-7xl font-bold tracking-tighter bg-clip-text text-transparent bg-gradient-to-br from-white to-white/40 dark:from-white dark:to-white/40">
-            Discover the <span className="text-primary">Essence</span> of Knowledge
+
+          <h1 className="text-5xl md:text-6xl lg:text-7xl font-extrabold tracking-tighter leading-tight">
+            {/* "Discover the" — dark on light, white on dark */}
+            <span className="text-gray-900 dark:text-white">Discover the </span>
+
+            {/* "Essence" — purple gradient with soft glow */}
+            <span className="relative inline-block">
+              {/* radial glow behind the word, dark-only */}
+              <span
+                className="pointer-events-none absolute inset-0 -z-10 hidden dark:block rounded-full blur-3xl opacity-40"
+                style={{ background: "radial-gradient(ellipse at center, #7c3aed 0%, transparent 70%)" }}
+              />
+              {/* light-mode glow */}
+              <span
+                className="pointer-events-none absolute inset-0 -z-10 dark:hidden rounded-full blur-2xl opacity-20"
+                style={{ background: "radial-gradient(ellipse at center, #7c3aed 0%, transparent 70%)" }}
+              />
+              <span className="bg-clip-text text-transparent bg-gradient-to-r from-violet-500 via-purple-500 to-indigo-500">
+                Essence
+              </span>
+            </span>
+
+            {/* " of Knowledge" — dark on light, white/dimmed on dark */}
+            <span className="text-gray-800 dark:text-white/80"> of Knowledge</span>
           </h1>
-          
+
           <p className="text-lg md:text-xl text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-            Deploy an elite squadron of 7 specialized AI agents to gather, verify, summarize, and format comprehensive research packages on any topic.
+            Deploy an elite squadron of 7 specialized AI agents to gather, verify, summarize, and format
+            comprehensive research packages on any topic.
           </p>
 
           <form onSubmit={handleSearch} className="max-w-2xl mx-auto relative group mt-12">
             <div className="absolute inset-0 bg-primary/20 blur-2xl rounded-full opacity-0 group-focus-within:opacity-100 transition-opacity duration-500" />
-            <div className="relative flex items-center bg-card/50 backdrop-blur-xl border border-white/10 rounded-2xl shadow-2xl p-2">
+            <div className="relative flex items-center bg-card/50 backdrop-blur-xl border border-white/10 dark:border-white/10 light:border-gray-200 rounded-2xl shadow-2xl p-2">
               <Search className="w-6 h-6 text-muted-foreground ml-4" />
               <Input
                 value={query}
@@ -61,10 +86,10 @@ export default function LandingPage() {
                 className="border-0 bg-transparent text-lg focus-visible:ring-0 px-4 placeholder:text-muted-foreground/50 h-14"
                 disabled={createSession.isPending}
               />
-              <Button 
-                type="submit" 
-                size="lg" 
-                className="rounded-xl px-8 h-12 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_rgba(var(--primary),0.4)]"
+              <Button
+                type="submit"
+                size="lg"
+                className="rounded-xl px-8 h-12 bg-primary hover:bg-primary/90 text-primary-foreground shadow-[0_0_20px_rgba(124,58,237,0.4)]"
                 disabled={createSession.isPending || !query.trim()}
               >
                 {createSession.isPending ? "Initializing..." : "Research"}
@@ -74,17 +99,17 @@ export default function LandingPage() {
         </motion.div>
 
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 w-full mt-24">
-          <FeatureCard 
+          <FeatureCard
             icon={<BrainCircuit />}
             title="7-Agent Pipeline"
             description="From search to fact-checking, citation, and mindmap generation, our agents work in concert."
           />
-          <FeatureCard 
+          <FeatureCard
             icon={<FileText />}
             title="Comprehensive Reports"
             description="Receive executive summaries, full reports, and organized citations."
           />
-          <FeatureCard 
+          <FeatureCard
             icon={<Presentation />}
             title="Ready to Present"
             description="Instantly export your findings to PDF, Word, or PowerPoint presentations."
@@ -92,7 +117,7 @@ export default function LandingPage() {
         </div>
 
         {stats && (
-          <motion.div 
+          <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.5 }}
@@ -113,7 +138,15 @@ export default function LandingPage() {
   );
 }
 
-function FeatureCard({ icon, title, description }: { icon: React.ReactNode, title: string, description: string }) {
+function FeatureCard({
+  icon,
+  title,
+  description,
+}: {
+  icon: React.ReactNode;
+  title: string;
+  description: string;
+}) {
   return (
     <Card className="bg-card/40 backdrop-blur-sm border-white/5 overflow-hidden group hover:border-primary/30 transition-colors">
       <CardContent className="p-6">
